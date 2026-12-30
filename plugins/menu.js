@@ -3,19 +3,12 @@ export default {
   commands: ['منيو', 'menu', 'مساعدة', 'help', 'start'],
   async execute({ sock, from, config, uptime, m }) {
     const p = config.prefix;
-    const text =
-      '╭───〔 🤖 ' + config.botName + ' 〕\n' +
-      '│ الحالة: خدام\n│ مدة التشغيل: ' + uptime + '\n' +
-      '╰──────────────\n\n' +
-      '📌 الأوامر العامة\n' +
-      '• ' + p + 'ping : اختبار الاستجابة\n' +
-      '• ' + p + 'وقت : الوقت\n' +
-      '• ' + p + 'ai سؤالك : الذكاء الاصطناعي\n\n' +
-      '👥 أوامر المجموعات\n' +
-      '• ' + p + 'قواعد : القوانين\n' +
-      '• ' + p + 'منشن : منشن الأعضاء (للمشرف)\n' +
-      '• ' + p + 'تصويت سؤال | خيار 1 | خيار 2\n\n' +
-      'اكتب ' + p + 'مساعدة لعرض هاد القائمة.';
+    const text = '🎮 *' + config.botName + '*\nالحالة: خدام | مدة التشغيل: ' + uptime +
+      '\n\n🔎 البحث: ' + p + 'بحث اسم اللعبة' +
+      '\n📦 التحميل: ' + p + 'تحميل رابط مباشر اسم الملف' +
+      '\n📊 التتبع: ' + p + 'حالة | ' + p + 'إلغاء | ' + p + 'مجلد' +
+      '\n🧠 مساعد بلا API: ' + p + 'حل نص الخطأ | ' + p + 'نصيحة | ' + p + 'ai سؤالك' +
+      '\n\nالمصادر: APKPure وAPKMirror وUptodown وGoogle Play.';
     await sock.sendMessage(from, { text }, { quoted: m });
   }
 };

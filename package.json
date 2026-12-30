@@ -1,0 +1,19 @@
+{
+  "name": "hatsapp-arabic-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "بوت واتساب متعدد الأجهزة بواجهة وأوامر عربية",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "check": "node --check main.js && node --check libs/config.js && node --check libs/helpers.js && node --check libs/pluginLoader.js && node --check libs/moderation.js && node --check libs/ai.js"
+  },
+  "dependencies": {
+    "@itsukichan/baileys": "^7.3.2",
+    "dotenv": "^16.4.7",
+    "node-cache": "^5.1.2",
+    "pino": "^10.1.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

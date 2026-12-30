@@ -27,7 +27,7 @@ function cleanDomain(input) {
 export default {
   name: 'safe-network-tools',
   commands: ['فحص', 'dns', 'ssl', 'منافذ'],
-  async execute({ sock, from, text, command, m }) {
+  async execute({ sock, from, text, command, m, isOwner }) {\n    if (!isOwner) return sock.sendMessage(from, { text: 'هاد أدوات الشبكة مخصصة لمالك البوت فقط.' }, { quoted: m });
     const input = text.replace(/^(فحص|dns|ssl|منافذ)\s*/i, '').trim();
     if (!input) return sock.sendMessage(from, { text: 'استعمل: !فحص https://example.com أو !dns example.com أو !ssl example.com أو !منافذ 192.168.1.1' }, { quoted: m });
     try {

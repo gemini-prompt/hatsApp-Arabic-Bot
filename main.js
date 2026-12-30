@@ -15,6 +15,7 @@ const seen = new NodeCache({ stdTTL: 300 });
 const warnings = new NodeCache({ stdTTL: 3600 });
 const startedAt = Date.now();
 let reconnecting = false;
+let autoChatEnabled = config.autoChatEnabled;
 
 async function startBot() {
   const plugins = await loadPlugins(path.resolve('plugins'));
@@ -54,20 +55,43 @@ async function startBot() {
       const isGroup = from.endsWith('@g.us');
       const body = extractMessageText(m.message);
       const prefix = config.prefix;
-      if (!body.startsWith(prefix)) continue;
+      const isOwner = Boolean(ownerJid && sender.split(':')[0] === ownerJid);
+      if (!body.startsWith(prefix)) {
+        if (!isGroup) {
+          const chatPlugin = plugins.find((p) => typeof p.onMessage === 'function');
+          if (chatPlugin) {
+            try {
+              await chatPlugin.onMessage({ sock, from, sender, body, m, isGroup, isOwner, config, autoChatState: { enabled: autoChatEnabled } });
+            } catch (error) {
+              console.error('خطأ فالدردشة التلقائية:', error?.message || error);
+            }
+          }
+        }
+        continue;
+      }
       const text = body.slice(prefix.length).trim();
       const [command, ...args] = text.split(/\s+/);
       const cmd = (command || '').toLowerCase();
       if (!cmd) continue;
       try {
+        if (cmd === 'بوت' && isOwner) {
+          const action = (args[0] || '').toLowerCase();
+          if (['تشغيل', 'on'].includes(action)) autoChatEnabled = true;
+          else if (['إيقاف', 'ايقاف', 'off'].includes(action)) autoChatEnabled = false;
+          else {
+            await sock.sendMessage(from, { text: 'استعمل: !بوت تشغيل أو !بوت إيقاف' }, { quoted: m });
+            continue;
+          }
+          await sock.sendMessage(from, { text: autoChatEnabled ? '✅ الرد التلقائي تشغّل.' : '⏸️ الرد التلقائي توقف.' }, { quoted: m });
+          continue;
+        }
         let groupMetadata = null;
         let isAdmin = false;
         if (isGroup) {
           groupMetadata = await sock.groupMetadata(from);
-          const participant = groupMetadata.participants.find((p) => p.id === sender);
+          const participant = groupMetadata.participants.find((p) => p.id === sender || p.id?.split(':')[0] === sender.split(':')[0]);
           isAdmin = Boolean(participant?.admin);
         }
-        const isOwner = Boolean(ownerJid && sender === ownerJid);
         if (await moderateMessage({ sock, chat: from, sender, text, isAdmin, isOwner, warnings, quoted: m })) continue;
         await runPlugins(plugins, cmd, {
           sock, from, sender, m, text, command: cmd, args,

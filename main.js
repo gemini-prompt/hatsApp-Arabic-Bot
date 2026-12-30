@@ -58,7 +58,8 @@ async function startBot() {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
     for (const m of messages || []) {
-      if (!m.message || m.key.fromMe || !m.key.remoteJid || seen.has(m.key.id)) continue;
+      const isSelfChat = Boolean(ownerJid && m.key.remoteJid?.split(':')[0] === ownerJid);
+      if (!m.message || (m.key.fromMe && !isSelfChat) || !m.key.remoteJid || seen.has(m.key.id)) continue;
       seen.set(m.key.id, true);
       const from = m.key.remoteJid;
       const sender = m.key.participant || from;

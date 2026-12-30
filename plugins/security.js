@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises';
 import { domainToASCII } from 'node:url';
 import net from 'node:net';
+import tls from 'node:tls';
 
 function isPrivateIPv4(ip) {
   const p = ip.split('.').map(Number);
@@ -25,11 +26,38 @@ function cleanDomain(input) {
 }
 export default {
   name: 'safe-network-tools',
-  commands: ['فحص', 'dns'],
+  commands: ['فحص', 'dns', 'ssl', 'منافذ'],
   async execute({ sock, from, text, command, m }) {
     const input = text.replace(/^(فحص|dns)\s*/i, '').trim();
     if (!input) return sock.sendMessage(from, { text: 'استعمل: !فحص https://example.com أو !dns example.com' }, { quoted: m });
     try {
+      if (command === 'منافذ') {
+        if (!net.isIPv4(input) || !privateAddress(input)) throw new Error('فحص المنافذ مسموح هنا غير بعنوان IPv4 خاص داخل شبكتك المحلية.');
+        const ports = [22, 53, 80, 443, 445, 554, 8080, 8443];
+        const results = await Promise.all(ports.map((port) => new Promise((resolve) => {
+          const socket = net.createConnection({ host: input, port });
+          let done = false;
+          const finish = (open) => { if (done) return; done = true; socket.destroy(); resolve({ port, open }); };
+          socket.setTimeout(900, () => finish(false));
+          socket.once('connect', () => finish(true));
+          socket.once('error', () => finish(false));
+        })));
+        const open = results.filter((r) => r.open).map((r) => r.port);
+        return sock.sendMessage(from, { text: '🔐 فحص محدود لشبكتك المحلية: ' + input + '\\nالمنافذ المفتوحة: ' + (open.length ? open.join(', ') : 'ما بان حتى منفذ من اللائحة') + '\\nاللائحة المفحوصة: ' + ports.join(', ') }, { quoted: m });
+      }
+      if (command === 'ssl') {
+        const host = cleanDomain(input);
+        const details = await new Promise((resolve, reject) => {
+          const socket = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: true, timeout: 7000 }, () => {
+            const cert = socket.getPeerCertificate();
+            resolve({ authorized: socket.authorized, protocol: socket.getProtocol(), subject: cert.subject?.CN || cert.subject?.O || 'غير معروف', issuer: cert.issuer?.CN || cert.issuer?.O || 'غير معروف', expires: cert.valid_to || 'غير معروف' });
+            socket.end();
+          });
+          socket.once('timeout', () => { socket.destroy(); reject(new Error('انتهت مهلة اتصال TLS.')); });
+          socket.once('error', (error) => reject(new Error('فشل التحقق من TLS: ' + error.code)));
+        });
+        return sock.sendMessage(from, { text: '🔒 شهادة SSL/TLS: ' + host + '\\nالحالة: ' + (details.authorized ? 'موثوقة' : 'غير موثوقة') + '\\nالبروتوكول: ' + details.protocol + '\\nالاسم: ' + details.subject + '\\nالجهة: ' + details.issuer + '\\nتنتهي: ' + details.expires }, { quoted: m });
+      }
       const host = cleanDomain(input);
       if (command === 'dns') {
         const records = await lookup(host, { all: true, verbatim: true });

@@ -2,7 +2,6 @@ import 'dotenv/config';
 import path from 'node:path';
 import * as baileys from '@itsukichan/baileys';
 import pino from 'pino';
-import qrcode from 'qrcode-terminal';
 import NodeCache from 'node-cache';
 import { config, ownerJid } from './libs/config.js';
 import { extractMessageText, formatUptime } from './libs/helpers.js';
@@ -26,11 +25,7 @@ async function startBot() {
     printQRInTerminal: false, syncFullHistory: false, markOnlineOnConnect: false
   });
   sock.ev.on('creds.update', saveCreds);
-  sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-    if (qr) {
-      console.log('امسح QR من واتساب ← الأجهزة المرتبطة:');
-      qrcode.generate(qr, { small: true });
-    }
+  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'open') {
       reconnecting = false;
       console.log(config.botName + ' متصل. الإضافات: ' + plugins.map((p) => p.name).join(', '));
@@ -45,6 +40,21 @@ async function startBot() {
       }
     }
   });
+  if (!state.creds.registered) {
+    if (!config.ownerNumber) {
+      console.error('خاصك تعمّر OWNER_NUMBER فملف .env قبل الربط.');
+    } else {
+      setTimeout(async () => {
+        try {
+          const pairingCode = await sock.requestPairingCode(config.ownerNumber);
+          console.log('كود ربط واتساب: ' + pairingCode);
+          console.log('دخل لواتساب ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف، ثم دخل الكود.');
+        } catch (error) {
+          console.error('تعذر إنشاء كود الربط:', error?.message || error);
+        }
+      }, 3000);
+    }
+  }
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
     for (const m of messages || []) {

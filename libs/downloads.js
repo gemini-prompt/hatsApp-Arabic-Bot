@@ -77,7 +77,7 @@ export async function downloadFile(chat, rawUrl, requestedName = '') {
       }
       const range = response.headers.get('content-range') || '';
       if (existing && response.status === 206) {
-        const match = range.match(/^bytes\\s+(\\d+)-(\\d+)\\/(\\d+|\\*)$/i);
+        const match = range.match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
         if (!match || Number(match[1]) !== existing) {
           await response.body?.cancel().catch(() => {});
           existing = 0;

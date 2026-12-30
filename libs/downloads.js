@@ -75,8 +75,17 @@ export async function downloadFile(chat, rawUrl, requestedName = '') {
         existing = 0;
         await unlink(partPath).catch(() => {});
       }
-      const length = Number(response.headers.get('content-length') || 0);
       const range = response.headers.get('content-range') || '';
+      if (existing && response.status === 206) {
+        const match = range.match(/^bytes\\s+(\\d+)-(\\d+)\\/(\\d+|\\*)$/i);
+        if (!match || Number(match[1]) !== existing) {
+          await response.body?.cancel().catch(() => {});
+          existing = 0;
+          await unlink(partPath).catch(() => {});
+          continue;
+        }
+      }
+      const length = Number(response.headers.get('content-length') || 0);
       job.total = Number(range.split('/')[1]) || (length ? existing + length : 0);
       if (job.total > config.maxDownloadBytes) throw new Error('حجم الملف أكبر من الحد الحالي (12GB).');
       job.downloaded = existing;

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import path from 'node:path';
-import pkg from '@itsukichan/baileys';
+import * as baileys from '@itsukichan/baileys';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import NodeCache from 'node-cache';
@@ -9,7 +9,7 @@ import { extractMessageText, formatUptime } from './libs/helpers.js';
 import { loadPlugins, runPlugins } from './libs/pluginLoader.js';
 import { moderateMessage } from './libs/moderation.js';
 
-const { default: makeWASocket, Browsers, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } = pkg;
+const { makeWASocket, Browsers, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } = baileys;
 const logger = pino({ level: config.logLevel });
 const seen = new NodeCache({ stdTTL: 300 });
 const warnings = new NodeCache({ stdTTL: 3600 });

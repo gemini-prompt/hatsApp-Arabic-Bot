@@ -8,6 +8,6 @@ export const config = {
   logLevel: process.env.LOG_LEVEL || 'warn',
   autoChatEnabled: (process.env.AUTO_CHAT_ENABLED || 'true').toLowerCase() === 'true',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiChatModel: process.env.GEMINI_CHAT_MODEL || ''
+  geminiChatModel: process.env.GEMINI_CHAT_MODEL || 'gemini-3.8-flash'
 };
 export const ownerJid = config.ownerNumber ? config.ownerNumber + '@s.whatsapp.net' : '';

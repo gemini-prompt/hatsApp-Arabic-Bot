@@ -55,7 +55,7 @@ async function startBot() {
       const isGroup = from.endsWith('@g.us');
       const body = extractMessageText(m.message);
       const prefix = config.prefix;
-      const isOwner = Boolean(ownerJid && sender.split(':')[0] === ownerJid);
+      const isOwner = Boolean(ownerJid && sender.split(':')[0].split('@')[0] === config.ownerNumber);
       if (!body.startsWith(prefix)) {
         if (!isGroup) {
           const chatPlugin = plugins.find((p) => typeof p.onMessage === 'function');

@@ -56,7 +56,7 @@ async function startBot() {
       const prefix = config.prefix;
       if (!body.startsWith(prefix)) continue;
       const text = body.slice(prefix.length).trim();
-      const [command, ...args] = text.split(/\\s+/);
+      const [command, ...args] = text.split(/\s+/);
       const cmd = (command || '').toLowerCase();
       if (!cmd) continue;
       try {

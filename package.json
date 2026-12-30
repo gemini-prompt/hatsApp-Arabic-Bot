@@ -1,13 +1,13 @@
 {
   "name": "hatsapp-arabic-bot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "بوت واتساب متعدد الأجهزة بواجهة وأوامر عربية",
+  "description": "بوت واتساب للبحث عن الألعاب وتحميل APK وOBB",
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
-    "check": "node --check main.js && node --check libs/config.js && node --check libs/helpers.js && node --check libs/pluginLoader.js && node --check libs/moderation.js && node --check libs/ai.js"
+    "check": "node --check main.js && node --check libs/config.js && node --check libs/helpers.js && node --check libs/pluginLoader.js && node --check libs/moderation.js && node --check libs/downloads.js && node --check plugins/games.js && node --check plugins/ai.js && node --check plugins/menu.js"
   },
   "dependencies": {
     "@itsukichan/baileys": "^7.3.2",

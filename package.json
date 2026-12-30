@@ -7,7 +7,7 @@
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
-    "check": "node --check main.js && node --check libs/config.js && node --check libs/helpers.js && node --check libs/pluginLoader.js && node --check libs/moderation.js && node --check libs/downloads.js && node --check plugins/games.js && node --check plugins/ai.js && node --check plugins/menu.js"
+    "check": "node --check main.js && node --check libs/config.js && node --check libs/helpers.js && node --check libs/pluginLoader.js && node --check libs/moderation.js && node --check libs/downloads.js && node --check plugins/games.js && node --check plugins/ai.js && node --check plugins/menu.js && node --check plugins/autochat.js && node --check plugins/security.js"
   },
   "dependencies": {
     "@itsukichan/baileys": "^7.3.2",

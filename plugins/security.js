@@ -18,7 +18,7 @@ function privateAddress(ip) {
   return false;
 }
 function cleanDomain(input) {
-  let value = input.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].replace(/:\d+$/, '');
+  const value = input.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].replace(/:\d+$/, '');
   if (!value || value.includes('@')) throw new Error('دخل اسم نطاق صحيح بلا اسم مستخدم أو كلمة مرور.');
   const ascii = domainToASCII(value.toLowerCase());
   if (!ascii || ascii.length > 253 || !ascii.includes('.')) throw new Error('اسم النطاق غير صالح.');
@@ -28,8 +28,8 @@ export default {
   name: 'safe-network-tools',
   commands: ['فحص', 'dns', 'ssl', 'منافذ'],
   async execute({ sock, from, text, command, m }) {
-    const input = text.replace(/^(فحص|dns)\s*/i, '').trim();
-    if (!input) return sock.sendMessage(from, { text: 'استعمل: !فحص https://example.com أو !dns example.com' }, { quoted: m });
+    const input = text.replace(/^(فحص|dns|ssl|منافذ)\s*/i, '').trim();
+    if (!input) return sock.sendMessage(from, { text: 'استعمل: !فحص https://example.com أو !dns example.com أو !ssl example.com أو !منافذ 192.168.1.1' }, { quoted: m });
     try {
       if (command === 'منافذ') {
         if (!net.isIPv4(input) || !privateAddress(input)) throw new Error('فحص المنافذ مسموح هنا غير بعنوان IPv4 خاص داخل شبكتك المحلية.');
@@ -43,7 +43,7 @@ export default {
           socket.once('error', () => finish(false));
         })));
         const open = results.filter((r) => r.open).map((r) => r.port);
-        return sock.sendMessage(from, { text: '🔐 فحص محدود لشبكتك المحلية: ' + input + '\\nالمنافذ المفتوحة: ' + (open.length ? open.join(', ') : 'ما بان حتى منفذ من اللائحة') + '\\nاللائحة المفحوصة: ' + ports.join(', ') }, { quoted: m });
+        return sock.sendMessage(from, { text: '🔐 فحص محدود لشبكتك المحلية: ' + input + '\nالمنافذ المفتوحة: ' + (open.length ? open.join(', ') : 'ما بان حتى منفذ من اللائحة') + '\nاللائحة المفحوصة: ' + ports.join(', ') }, { quoted: m });
       }
       if (command === 'ssl') {
         const host = cleanDomain(input);
@@ -56,7 +56,7 @@ export default {
           socket.once('timeout', () => { socket.destroy(); reject(new Error('انتهت مهلة اتصال TLS.')); });
           socket.once('error', (error) => reject(new Error('فشل التحقق من TLS: ' + error.code)));
         });
-        return sock.sendMessage(from, { text: '🔒 شهادة SSL/TLS: ' + host + '\\nالحالة: ' + (details.authorized ? 'موثوقة' : 'غير موثوقة') + '\\nالبروتوكول: ' + details.protocol + '\\nالاسم: ' + details.subject + '\\nالجهة: ' + details.issuer + '\\nتنتهي: ' + details.expires }, { quoted: m });
+        return sock.sendMessage(from, { text: '🔒 شهادة SSL/TLS: ' + host + '\nالحالة: ' + (details.authorized ? 'موثوقة' : 'غير موثوقة') + '\nالبروتوكول: ' + details.protocol + '\nالاسم: ' + details.subject + '\nالجهة: ' + details.issuer + '\nتنتهي: ' + details.expires }, { quoted: m });
       }
       const host = cleanDomain(input);
       if (command === 'dns') {

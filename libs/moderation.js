@@ -1,4 +1,4 @@
-const LINK_PATTERN = /(https?:\\/\\/|www\\.|chat\\.whatsapp\\.com\\/)/i;
+const LINK_PATTERN = /(https?:\/\/|www\.|chat\.whatsapp\.com\/)/i;
 export async function moderateMessage({ sock, chat, sender, text, isAdmin, isOwner, warnings, quoted }) {
   if (!chat.endsWith('@g.us') || !text || isAdmin || isOwner || !LINK_PATTERN.test(text)) return false;
   const count = (warnings.get(sender) || 0) + 1;

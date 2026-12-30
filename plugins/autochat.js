@@ -2,6 +2,7 @@ const sessions = new Map();
 const lastReply = new Map();
 const MAX_HISTORY = 8;
 const MIN_INTERVAL_MS = 2500;
+const SESSION_TTL_MS = 30 * 60 * 1000;
 
 function localReply(text) {
   const q = text.toLowerCase();
@@ -36,9 +37,11 @@ export default {
   async onMessage({ sock, from, body, m, isGroup, config, autoChatState }) {
     if (isGroup || !body || body.startsWith(config.prefix) || !autoChatState.enabled) return false;
     const now = Date.now();
-    if (now - (lastReply.get(from) || 0) < MIN_INTERVAL_MS) return false;
+    const previousReply = lastReply.get(from) || 0;
+    if (now - previousReply < MIN_INTERVAL_MS) return false;
+    if (now - previousReply > SESSION_TTL_MS) sessions.delete(from);
     lastReply.set(from, now);
-    if (now - (lastReply.get(from) || 0) > 30 * 60 * 1000) sessions.delete(from);\n    const history = sessions.get(from) || [];
+    const history = sessions.get(from) || [];
     let answer;
     if (config.geminiApiKey && config.geminiChatModel) {
       try {

@@ -42,6 +42,8 @@ npm start
 - `!حل نص الخطأ` و`!نصيحة`
 - `!فحص https://example.com`
 - `!dns example.com`
+- `!ssl example.com`
+- `!منافذ 192.168.1.1` (شبكتك المحلية فقط)
 - `!منيو`
 
 ## Nano Banana 3

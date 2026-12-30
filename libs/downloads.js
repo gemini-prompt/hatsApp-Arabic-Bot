@@ -29,6 +29,22 @@ export function cancelJob(chat) {
   job.controller?.abort();
   return true;
 }
+async function fetchTrusted(url, options) {
+  let current = url;
+  for (let redirects = 0; redirects <= 5; redirects++) {
+    const parsed = new URL(current);
+    if (parsed.protocol !== 'https:' || !trustedHost(parsed.hostname.toLowerCase())) {
+      throw new Error('تم رفض تحويل الرابط إلى نطاق غير مسموح.');
+    }
+    const response = await fetch(current, { ...options, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get('location');
+    if (!location) throw new Error('تحويل الرابط بلا عنوان وجهة.');
+    current = new URL(location, current).toString();
+  }
+  throw new Error('عدد تحويلات الرابط تجاوز الحد المسموح.');
+}
+
 export async function downloadFile(chat, rawUrl, requestedName = '') {
   if (jobs.get(chat)?.status === 'downloading') throw new Error('كاين تحميل آخر خدام فهاد المحادثة.');
   let url;
@@ -50,7 +66,10 @@ export async function downloadFile(chat, rawUrl, requestedName = '') {
       if (job.cancelled) throw new Error('تم إلغاء التحميل.');
       const controller = new AbortController();
       job.controller = controller;
-      const response = await fetch(url, { headers: existing ? { Range: 'bytes=' + existing + '-' } : {}, redirect: 'follow', signal: controller.signal });
+      const response = await fetchTrusted(url.toString(), {
+        headers: existing ? { Range: 'bytes=' + existing + '-' } : {},
+        signal: controller.signal
+      });
       if (!response.ok && response.status !== 206) throw new Error('المصدر رفض التحميل: HTTP ' + response.status);
       if (existing && response.status !== 206) {
         existing = 0;
@@ -63,9 +82,23 @@ export async function downloadFile(chat, rawUrl, requestedName = '') {
       job.downloaded = existing;
       if (!response.body) throw new Error('المصدر ما رجع حتى بيانات.');
       try {
-        await pipeline(Readable.fromWeb(response.body), new Transform({ transform(chunk, encoding, callback) { job.downloaded += chunk.length; callback(null, chunk); } }), createWriteStream(partPath, { flags: existing ? 'a' : 'w' }));
+        await pipeline(
+          Readable.fromWeb(response.body),
+          new Transform({
+            transform(chunk, encoding, callback) {
+              job.downloaded += chunk.length;
+              if (job.downloaded > config.maxDownloadBytes) {
+                callback(new Error('توقف التحميل: تجاوز الحد الأقصى 12GB.'));
+                return;
+              }
+              callback(null, chunk);
+            }
+          }),
+          createWriteStream(partPath, { flags: existing ? 'a' : 'w' })
+        );
       } catch (error) {
         if (job.cancelled) throw new Error('تم إلغاء التحميل.');
+        if (error.message.includes('تجاوز الحد الأقصى')) throw error;
         existing = (await stat(partPath).catch(() => ({ size: 0 }))).size;
         if (attempt === 4) throw new Error('انقطع الاتصال. الملف الجزئي محفوظ، عاود نفس الأمر للاستكمال.');
         continue;

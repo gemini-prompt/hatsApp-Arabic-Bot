@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { mkdir, stat, rename, unlink } from 'node:fs/promises';
+import { Transform } from 'node:stream';
 import { createWriteStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -62,7 +63,7 @@ export async function downloadFile(chat, rawUrl, requestedName = '') {
       job.downloaded = existing;
       if (!response.body) throw new Error('المصدر ما رجع حتى بيانات.');
       try {
-        await pipeline(Readable.fromWeb(response.body), createWriteStream(partPath, { flags: existing ? 'a' : 'w' }));
+        await pipeline(Readable.fromWeb(response.body), new Transform({ transform(chunk, encoding, callback) { job.downloaded += chunk.length; callback(null, chunk); } }), createWriteStream(partPath, { flags: existing ? 'a' : 'w' }));
       } catch (error) {
         if (job.cancelled) throw new Error('تم إلغاء التحميل.');
         existing = (await stat(partPath).catch(() => ({ size: 0 }))).size;
